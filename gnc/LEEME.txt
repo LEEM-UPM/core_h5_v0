@@ -1,0 +1,75 @@
+ENTREGA GNC LEEM / ASPID - version 1.5
+generada 2026-10-06 00:43
+
+======================================================================
+QUE HAY AQUI
+======================================================================
+
+  code/           codigo C para STM32H7 (Cortex-M7), generado con
+                  Embedded Coder. Ver code/LEEME_INTEGRACION.txt.
+  pil/            banco de pruebas processor-in-the-loop: entradas,
+                  salidas esperadas y tolerancias. Ver pil/PIL_manifest.txt.
+  GNC_LEEM.pdf    documentacion tecnica: que hace cada parte y por que.
+
+======================================================================
+POR DONDE EMPEZAR
+======================================================================
+
+  1) Leer code/LEEME_INTEGRACION.txt. Dice que llamar, en que orden y a
+     que ritmo. Es lo minimo para que el GNC corra.
+
+  2) Compilar. Las cuatro carpetas de code/ al include path y todos los
+     .c al proyecto. code/shared/ va UNA sola vez: lleva las utilidades
+     comunes a los tres modelos y duplicarlas da error de simbolo
+     multiple en el enlazado.
+
+  3) Montar el banco PIL con pil/. Es una prueba SECUENCIAL: initialize()
+     una vez y luego un step() por fila, en orden. No se pueden saltar ni
+     reordenar filas.
+
+  4) Si algo no cuadra, buscar la PRIMERA fila que falla. En una prueba
+     secuencial las siguientes fallan por arrastre y contarlas no dice
+     nada.
+
+======================================================================
+LO MINIMO QUE HAY QUE SABER
+======================================================================
+
+  Dos tareas:  400 Hz  nav + maquina de estados
+               50 Hz  guiado y control (un paso cada 8 de la rapida)
+
+  data_valid de cada sensor vale 1 SOLO en el tick en que llega dato
+  nuevo de ese sensor. Con un nivel fijo a 1 el filtro inyecta la misma
+  medida muchas veces, la covarianza colapsa y deja de aceptar fixes.
+
+  El GNSS hay que configurarlo con dynModel = 8 ("Airborne <4g"). Aun
+  asi se caera durante todo el impulso, porque el cohete pasa de 4 g:
+  esta previsto y la navegacion aguanta en inercial.
+
+  Los ajustables (nav_tun, sm_tun, gc_tun) son variables globales
+  escribibles desde telemetria, SOLO en READY o MAINTENANCE.
+
+======================================================================
+TRAZABILIDAD
+======================================================================
+
+  El codigo y el dataset salen de la MISMA version del modelo. Si se
+  regenera uno hay que regenerar el otro, o el banco PIL compara contra
+  salidas que ya no corresponden:
+
+     build_code('1.5')      -> code/
+     make_pil_dataset       -> pil/
+     check_pil_dataset      valida el dataset antes de entregarlo
+     make_entrega('1.5')     empaqueta esta carpeta
+
+======================================================================
+HUELLA DE LOS ALGORITMOS (SHA-256)
+======================================================================
+
+  Para poder comprobar mas adelante de que fuentes salio este codigo.
+
+  data\core\navigation\ins_mechanization.m             f3869f316971f5da58e368fe9558fc7d314c65692b3ece16ad9b56e480fae7cf
+  data\core\navigation\ekf_prediction.m                cd5d9e20fd57d977a52e68f657e77adb45102e0e621aa854760def926f595dce
+  data\core\navigation\ekf_update.m                    4a5a40d81e381b1234d475e38eb3f226294b8efc476dfcd7c90c7a19eeb0d1cc
+  data\core\state machine\state_machine_logic.m        f65b686f60f1f8ed063d03c9febeb7145f812dad3746e431d4b183c72e8f012d
+  data\core\control\guidance_control_logic.m           fba6f3c108c2eb8daa1651936f659d458fcdd7052bd3def83732076c0b92d3f2

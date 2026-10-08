@@ -1,0 +1,233 @@
+BANCO DE PRUEBAS PIL - GNC LEEM / ASPID
+generado 2026-10-06 00:37:04
+
+========================================================================
+COMO SE EJECUTA
+========================================================================
+
+  1) nav_initialize();  state_machine_initialize();  gc_initialize();
+     UNA sola vez, antes de la primera fila.
+
+  2) Para cada fila k de nav_inputs.csv / state_machine_inputs.csv:
+        rellenar nav_U y state_machine_U con la fila k
+        nav_step();  state_machine_step();
+        comparar nav_Y y state_machine_Y con la fila k de _expected.csv
+
+  3) Cada 8 filas (o sea, cuando t_s de gc_inputs.csv coincida):
+        rellenar gc_U con la fila correspondiente de gc_inputs.csv
+        gc_step();
+        comparar gc_Y con gc_expected.csv
+
+ES UNA PRUEBA SECUENCIAL. Los tres modelos tienen estado interno (la
+covarianza y los sesgos del EKF, los contadores de antirrebote de la
+maquina de estados, el integrador del PI y los instantes de apogeo y
+despliegue del guiado). Reordenar o saltar filas invalida todo lo que
+venga detras: si falla una, fallaran las siguientes. Hay que buscar la
+PRIMERA discrepancia, no contar cuantas hay.
+
+SI SE PUEDE, EN CAMBIO, EJECUTAR SOLO UN PREFIJO. Parar en la fila N es
+valido: lo que no vale es saltarse filas intermedias. Es util porque el
+dataset completo son decenas de miles de pasos y en un banco que pasa por
+el depurador eso puede llevar horas. Cortes recomendados:
+
+   hasta  10 s  (  4000 filas)  despegue y deteccion de lanzamiento
+   hasta  25 s  ( 10000 filas)  + ventana de control y apogeo
+   hasta  30 s  ( 12000 filas)  + disparo del drogue
+   completo     ( 72608 filas)  + descenso, principal y toma de tierra
+
+El tramo entre el drogue y el principal son dos minutos de descenso casi
+estacionario: aporta poco por paso, pero es el que demuestra que el filtro
+no deriva en un vuelo largo y que el principal sale a su altura.
+
+========================================================================
+RITMOS
+========================================================================
+
+  nav, state_machine   400 Hz   (2.500 ms)
+  gc                   50 Hz   (20.0 ms, un paso cada 8 de los otros)
+
+  duracion del dataset: 181.52 s, de la ignicion a tocar tierra
+  Cubre el vuelo COMPLETO: despegue, ventana de control, apogeo, drogue,
+  descenso, paracaidas principal y toma de tierra.
+
+========================================================================
+TOLERANCIAS
+========================================================================
+
+  Reales:  |a-b| <= 1e-3 + 1e-4*|b|
+  Enteros y flags:  coincidencia EXACTA.
+
+  El H7 y el PC no dan bit a bit lo mismo: distinto compilador, distinto
+  orden de operaciones y distinta unidad de coma flotante. Las tolerancias
+  de arriba detectan un error real de portado sin saltar por ruido.
+
+  Una discrepancia en un ENTERO no es ruido numerico: significa que una
+  transicion de estado ha ocurrido en un paso distinto, y en vuelo eso es
+  un paracaidas abriendose en otro momento. No se tolera ninguna.
+
+========================================================================
+AJUSTABLES
+========================================================================
+
+  Los ajustables (nav_tun, sm_tun, gc_tun) tienen que quedarse en sus
+  valores por defecto durante toda la prueba: el dataset se genero con
+  ellos. Si se cambian, las salidas esperadas ya no valen.
+
+========================================================================
+COLUMNAS
+========================================================================
+
+La primera columna de cada CSV es t_s, el instante de simulacion, y NO se
+escribe en el modelo: esta para alinear los ficheros entre si. El resto de
+nombres de columna son la ruta exacta del campo dentro de la estructura.
+Los vectores vienen abiertos en _1, _2, _3 (indices 0, 1, 2 en C).
+
+==================== nav   (400 Hz, 72609 filas) ====================
+
+ENTRADAS   ->  nav_U.nav_in
+------------------------------------------------------------------------
+  imu_lowg.accel_mps2_1                    real32_T   rel 1e-4 / abs 1e-3
+  imu_lowg.accel_mps2_2                    real32_T   rel 1e-4 / abs 1e-3
+  imu_lowg.accel_mps2_3                    real32_T   rel 1e-4 / abs 1e-3
+  imu_lowg.gyro_rps_1                      real32_T   rel 1e-4 / abs 1e-3
+  imu_lowg.gyro_rps_2                      real32_T   rel 1e-4 / abs 1e-3
+  imu_lowg.gyro_rps_3                      real32_T   rel 1e-4 / abs 1e-3
+  imu_lowg.temp_C                          real32_T   rel 1e-4 / abs 1e-3
+  imu_lowg.timestamp_s                     real_T     rel 1e-4 / abs 1e-3
+  imu_lowg.data_valid                      uint8_T    EXACTO
+  imu_highg.accel_mps2_1                   real32_T   rel 1e-4 / abs 1e-3
+  imu_highg.accel_mps2_2                   real32_T   rel 1e-4 / abs 1e-3
+  imu_highg.accel_mps2_3                   real32_T   rel 1e-4 / abs 1e-3
+  imu_highg.timestamp_s                    real_T     rel 1e-4 / abs 1e-3
+  imu_highg.data_valid                     uint8_T    EXACTO
+  gnss.pos_lla_1                           real_T     rel 1e-4 / abs 1e-3
+  gnss.pos_lla_2                           real_T     rel 1e-4 / abs 1e-3
+  gnss.pos_lla_3                           real_T     rel 1e-4 / abs 1e-3
+  gnss.vel_ned_1                           real32_T   rel 1e-4 / abs 1e-3
+  gnss.vel_ned_2                           real32_T   rel 1e-4 / abs 1e-3
+  gnss.vel_ned_3                           real32_T   rel 1e-4 / abs 1e-3
+  gnss.fix_type                            uint8_T    EXACTO
+  gnss.num_sats                            uint8_T    EXACTO
+  gnss.data_valid                          uint8_T    EXACTO
+  baro.press_pa                            real32_T   rel 1e-4 / abs 1e-3
+  baro.alt_msl_m                           real32_T   rel 1e-4 / abs 1e-3
+  baro.temp_C                              real32_T   rel 1e-4 / abs 1e-3
+  baro.timestamp_s                         real_T     rel 1e-4 / abs 1e-3
+  baro.data_valid                          uint8_T    EXACTO
+  rocket_state                             int32_T    EXACTO
+  nav_cmd                                  uint8_T    EXACTO
+
+SALIDAS    <-  nav_Y.nav_out
+------------------------------------------------------------------------
+  pos_ned_1                                real32_T   rel 1e-4 / abs 1e-3
+  pos_ned_2                                real32_T   rel 1e-4 / abs 1e-3
+  pos_ned_3                                real32_T   rel 1e-4 / abs 1e-3
+  vel_ned_1                                real32_T   rel 1e-4 / abs 1e-3
+  vel_ned_2                                real32_T   rel 1e-4 / abs 1e-3
+  vel_ned_3                                real32_T   rel 1e-4 / abs 1e-3
+  quat_nb_1                                real32_T   rel 1e-4 / abs 1e-3
+  quat_nb_2                                real32_T   rel 1e-4 / abs 1e-3
+  quat_nb_3                                real32_T   rel 1e-4 / abs 1e-3
+  quat_nb_4                                real32_T   rel 1e-4 / abs 1e-3
+  euler_rpy_1                              real32_T   rel 1e-4 / abs 1e-3
+  euler_rpy_2                              real32_T   rel 1e-4 / abs 1e-3
+  euler_rpy_3                              real32_T   rel 1e-4 / abs 1e-3
+  accel_ned_1                              real32_T   rel 1e-4 / abs 1e-3
+  accel_ned_2                              real32_T   rel 1e-4 / abs 1e-3
+  accel_ned_3                              real32_T   rel 1e-4 / abs 1e-3
+  accel_body_1                             real32_T   rel 1e-4 / abs 1e-3
+  accel_body_2                             real32_T   rel 1e-4 / abs 1e-3
+  accel_body_3                             real32_T   rel 1e-4 / abs 1e-3
+  gyro_body_1                              real32_T   rel 1e-4 / abs 1e-3
+  gyro_body_2                              real32_T   rel 1e-4 / abs 1e-3
+  gyro_body_3                              real32_T   rel 1e-4 / abs 1e-3
+  accel_bias_1                             real32_T   rel 1e-4 / abs 1e-3
+  accel_bias_2                             real32_T   rel 1e-4 / abs 1e-3
+  accel_bias_3                             real32_T   rel 1e-4 / abs 1e-3
+  gyro_bias_1                              real32_T   rel 1e-4 / abs 1e-3
+  gyro_bias_2                              real32_T   rel 1e-4 / abs 1e-3
+  gyro_bias_3                              real32_T   rel 1e-4 / abs 1e-3
+  alt_agl_m                                real32_T   rel 1e-4 / abs 1e-3
+  imu_blend_w                              real32_T   rel 1e-4 / abs 1e-3
+  gnss_age_s                               real32_T   rel 1e-4 / abs 1e-3
+  origin_lla_1                             real_T     rel 1e-4 / abs 1e-3
+  origin_lla_2                             real_T     rel 1e-4 / abs 1e-3
+  origin_lla_3                             real_T     rel 1e-4 / abs 1e-3
+  gnss_only                                uint8_T    EXACTO
+  timestamp_s                              real_T     rel 1e-4 / abs 1e-3
+  nav_valid                                uint8_T    EXACTO
+
+==================== state_machine   (400 Hz, 72609 filas) ====================
+
+ENTRADAS   ->  state_machine_U.sm_in
+------------------------------------------------------------------------
+  pos_ned_1                                real32_T   rel 1e-4 / abs 1e-3
+  pos_ned_2                                real32_T   rel 1e-4 / abs 1e-3
+  pos_ned_3                                real32_T   rel 1e-4 / abs 1e-3
+  vel_ned_1                                real32_T   rel 1e-4 / abs 1e-3
+  vel_ned_2                                real32_T   rel 1e-4 / abs 1e-3
+  vel_ned_3                                real32_T   rel 1e-4 / abs 1e-3
+  accel_body_1                             real32_T   rel 1e-4 / abs 1e-3
+  accel_body_2                             real32_T   rel 1e-4 / abs 1e-3
+  accel_body_3                             real32_T   rel 1e-4 / abs 1e-3
+  gyro_body_1                              real32_T   rel 1e-4 / abs 1e-3
+  gyro_body_2                              real32_T   rel 1e-4 / abs 1e-3
+  gyro_body_3                              real32_T   rel 1e-4 / abs 1e-3
+  alt_agl_m                                real32_T   rel 1e-4 / abs 1e-3
+  gnss_age_s                               real32_T   rel 1e-4 / abs 1e-3
+  nav_valid                                uint8_T    EXACTO
+  timestamp_s                              real_T     rel 1e-4 / abs 1e-3
+  telemetry_cmd.cmd_id                     uint8_T    EXACTO
+  telemetry_cmd.cmd_param                  real32_T   rel 1e-4 / abs 1e-3
+  telemetry_cmd.cmd_valid                  uint8_T    EXACTO
+
+SALIDAS    <-  state_machine_Y.sm_out
+------------------------------------------------------------------------
+  rocket_state                             int32_T    EXACTO
+  prev_state                               int32_T    EXACTO
+  time_in_state_s                          real32_T   rel 1e-4 / abs 1e-3
+  error_code                               uint8_T    EXACTO
+  timestamp_s                              real_T     rel 1e-4 / abs 1e-3
+  nav_cmd                                  uint8_T    EXACTO
+
+==================== gc   (50 Hz, 9077 filas) ====================
+
+ENTRADAS   ->  gc_U.gc_in
+------------------------------------------------------------------------
+  pos_ned_1                                real32_T   rel 1e-4 / abs 1e-3
+  pos_ned_2                                real32_T   rel 1e-4 / abs 1e-3
+  pos_ned_3                                real32_T   rel 1e-4 / abs 1e-3
+  vel_ned_1                                real32_T   rel 1e-4 / abs 1e-3
+  vel_ned_2                                real32_T   rel 1e-4 / abs 1e-3
+  vel_ned_3                                real32_T   rel 1e-4 / abs 1e-3
+  accel_ned_1                              real32_T   rel 1e-4 / abs 1e-3
+  accel_ned_2                              real32_T   rel 1e-4 / abs 1e-3
+  accel_ned_3                              real32_T   rel 1e-4 / abs 1e-3
+  accel_body_1                             real32_T   rel 1e-4 / abs 1e-3
+  accel_body_2                             real32_T   rel 1e-4 / abs 1e-3
+  accel_body_3                             real32_T   rel 1e-4 / abs 1e-3
+  alt_agl_m                                real32_T   rel 1e-4 / abs 1e-3
+  gnss_age_s                               real32_T   rel 1e-4 / abs 1e-3
+  nav_valid                                uint8_T    EXACTO
+  timestamp_s                              real_T     rel 1e-4 / abs 1e-3
+  rocket_state                             int32_T    EXACTO
+  telemetry_cmd.cmd_id                     uint8_T    EXACTO
+  telemetry_cmd.cmd_param                  real32_T   rel 1e-4 / abs 1e-3
+  telemetry_cmd.cmd_valid                  uint8_T    EXACTO
+
+SALIDAS    <-  gc_Y.gc_out
+------------------------------------------------------------------------
+  actuator_cmd                             real32_T   rel 1e-4 / abs 1e-3
+  airbrake_deg                             real32_T   rel 1e-4 / abs 1e-3
+  apogee_pred_m                            real32_T   rel 1e-4 / abs 1e-3
+  apogee_error_m                           real32_T   rel 1e-4 / abs 1e-3
+  time_to_apogee_s                         real32_T   rel 1e-4 / abs 1e-3
+  accel_cmd_mps2                           real32_T   rel 1e-4 / abs 1e-3
+  accel_meas_mps2                          real32_T   rel 1e-4 / abs 1e-3
+  drogue_deploy_flag                       uint8_T    EXACTO
+  main_deploy_flag                         uint8_T    EXACTO
+  flight_phase                             int32_T    EXACTO
+  pred_valid                               uint8_T    EXACTO
+  pyro_armed                               uint8_T    EXACTO
+  timestamp_s                              real_T     rel 1e-4 / abs 1e-3
+
